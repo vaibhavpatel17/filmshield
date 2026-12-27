@@ -1,0 +1,77 @@
+name: filmshield
+
+x-backend: &backend
+  build: ../../backend
+  environment: &backend-env
+    DJANGO_SETTINGS_MODULE: config.settings.local
+    DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?set it in .env}
+    DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1
+    DJANGO_CSRF_TRUSTED_ORIGINS: http://localhost:${HTTP_PORT:-8080}
+    MFA_ENCRYPTION_KEY: ${MFA_ENCRYPTION_KEY:?set it in .env}
+    TRUST_PROXY: "true"
+    POSTGRES_HOST: db
+    POSTGRES_DB: filmshield
+    POSTGRES_USER: filmshield_app
+    POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?set it in .env}
+    REDIS_URL: redis://redis:6379/0
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: filmshield
+      POSTGRES_USER: filmshield_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD:?set it in .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set it in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../postgres/init-app-role.sh:/docker-entrypoint-initdb.d/init-app-role.sh:ro
+    healthcheck:
+      # TCP only: during first-time setup the server listens on a socket before it is ready.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "filmshield_owner", "-d", "filmshield"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:8
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  migrate:
+    <<: *backend
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    environment:
+      <<: *backend-env
+      POSTGRES_USER: filmshield_owner
+      POSTGRES_PASSWORD: ${OWNER_DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"]
+      interval: 3s
+      retries: 20
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  nginx:
+    image: nginx:stable
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8080}:8080"
+    volumes:
+      - ../nginx/local.conf:/etc/nginx/conf.d/default.conf:ro
+      - ../nginx/proxy.inc:/etc/nginx/filmshield_proxy.inc:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
