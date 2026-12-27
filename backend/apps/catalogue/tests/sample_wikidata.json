@@ -1,0 +1,103 @@
+{
+ "head": {},
+ "results": {
+  "bindings": [
+   {
+    "film": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q900000001"
+    },
+    "date": {
+     "type": "literal",
+     "value": "2026-12-10T00:00:00Z"
+    },
+    "precision": {
+     "type": "literal",
+     "value": "11"
+    },
+    "title": {
+     "type": "literal",
+     "value": "Sample Film One"
+    },
+    "place": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q30"
+    },
+    "directors": {
+     "type": "literal",
+     "value": "Asha Rao"
+    }
+   },
+   {
+    "film": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q900000001"
+    },
+    "date": {
+     "type": "literal",
+     "value": "2026-12-18T00:00:00Z"
+    },
+    "precision": {
+     "type": "literal",
+     "value": "11"
+    },
+    "title": {
+     "type": "literal",
+     "value": "Sample Film One"
+    },
+    "place": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q668"
+    },
+    "titleKn": {
+     "type": "literal",
+     "value": "ಮಾದರಿ ಚಿತ್ರ"
+    },
+    "aliases": {
+     "type": "literal",
+     "value": "Sample 1|SF One"
+    },
+    "directors": {
+     "type": "literal",
+     "value": "Asha Rao"
+    },
+    "cast": {
+     "type": "literal",
+     "value": "Kiran B|Divya S"
+    }
+   },
+   {
+    "film": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q900000002"
+    },
+    "date": {
+     "type": "literal",
+     "value": "2026-01-01T00:00:00Z"
+    },
+    "precision": {
+     "type": "literal",
+     "value": "9"
+    },
+    "title": {
+     "type": "literal",
+     "value": "Sample Film Two"
+    }
+   },
+   {
+    "film": {
+     "type": "literal",
+     "value": "http://www.wikidata.org/entity/Q900000003"
+    },
+    "date": {
+     "type": "literal",
+     "value": "2026-11-20T00:00:00Z"
+    },
+    "precision": {
+     "type": "literal",
+     "value": "11"
+    }
+   }
+  ]
+ }
+}

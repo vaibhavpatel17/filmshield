@@ -1,19 +1,22 @@
 # FilmShield
 
 Internal platform that watches for suspected piracy listings of Kannada films.
-This is the **Phase 2 foundation**: users, roles, login with MFA, audit log. It
-does not discover films, visit any website or detect anything yet.
+It has users, roles, login with MFA, an audit log and (Phase 3, steps 1 and 2) a
+film catalogue with release tracking. It does not visit piracy sites or detect
+anything yet.
 
 ## Verification status
 
 | Check | Status |
 | --- | --- |
-| 75 tests on PostgreSQL 16 and Python 3.13, lint, migrations, dependency audit | Passed |
-| MFA, sessions, CSRF, roles, deactivation over HTTP through Nginx, gunicorn, Redis, PostgreSQL run natively | Passed |
-| Docker Compose stack | **Not yet run** |
-| GitHub Actions pipeline | **Not yet run** |
+| 75 tests, lint, migrations, production settings, dependency audit | Passed in GitHub Actions |
+| Docker Compose stack (PostgreSQL, Redis, Django, Nginx): build, 27 HTTP checks, audit log and database permissions | Passed in GitHub Actions |
+| Secret scan | Passed in GitHub Actions |
+| MFA with a phone authenticator app | **Not yet tried** |
 
-Update this table when the last two have run.
+Pipeline results are from run 52123326190 on commit `76e4e09`, 27 December 2026.
+The film catalogue was added after that run, and its live query to Wikidata has
+**not yet been run**.
 
 ## Run it with Docker Compose
 
@@ -45,6 +48,20 @@ scripts, Python 3. Run everything from the project root.
    ```sh
    docker compose --env-file .env -f infra/compose/local.yml down
    ```
+
+## Film catalogue
+
+The worker imports Kannada films from Wikidata (CC0) every 12 hours. To import
+now and list the last 90 days of releases:
+
+```sh
+docker compose --env-file .env -f infra/compose/local.yml exec api python manage.py import_films
+```
+
+Films released today or in the six days before are in `release_week`. That is
+the window monitoring will use. Wikidata misses films and dates, so an
+Investigator can add or correct them. A date set by a person is never
+overwritten by an import.
 
 ## Verify the whole stack
 
@@ -103,13 +120,12 @@ no access. Viewers log in with a password. Sessions end after 30 minutes idle or
 | `GET, POST /api/v1/users`, `PATCH /api/v1/users/{id}` | Super Admin |
 | `POST /api/v1/users/{id}/mfa/reset` | Super Admin, not on themselves |
 | `GET /api/v1/audit-logs` | Super Admin |
+| `GET /api/v1/films` (`?status=`, `?q=`), `GET /api/v1/films/{id}` | Logged in |
+| `POST /api/v1/films`, `PATCH /api/v1/films/{id}` | Super Admin, Investigator |
 | `GET /api/v1/health/live`, `GET /api/v1/health/ready` | Anyone |
 
 Writes need the `csrftoken` cookie's value in the `X-CSRFToken` header. The
 token changes after login.
-
-Investigator and Viewer have the same API access for now: the things that will
-separate them (cases and reviews) arrive in Phase 3.
 
 ## Design decisions
 
@@ -126,6 +142,6 @@ separate them (cases and reviews) arrive in Phase 3.
 - TLS, staging and production deployment, backups.
 - Password change and reset by users.
 - Web pages for login and MFA (no QR code yet: type the key into the app).
-- Celery workers and the frontend; they arrive with the features that need them.
+- The frontend, the site monitoring and the detection.
 - Rate limiting is per account and address. Someone can lock another person's
   login for up to an hour by guessing wrongly on purpose.

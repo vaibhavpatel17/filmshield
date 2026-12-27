@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
@@ -28,6 +29,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "apps.accounts",
     "apps.audit",
+    "apps.catalogue",
 ]
 
 MIDDLEWARE = [
@@ -97,6 +99,22 @@ REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "apps.common.errors.problem_exception_handler",
     "DEFAULT_THROTTLE_RATES": {"login_ip": "20/hour", "login_account": "10/hour", "mfa": "10/hour"},
     "NUM_PROXIES": 1 if TRUST_PROXY else 0,
+}
+
+# Film catalogue
+RELEASE_TIME_ZONE = ZoneInfo("Asia/Kolkata")
+MONITORING_DAYS = 7  # release day plus six
+CATALOGUE_LOOKBACK_DAYS = 730
+# Wikimedia asks automated clients to say who to contact.
+WIKIDATA_CONTACT = os.environ.get("WIKIDATA_CONTACT", "no contact configured")
+
+CELERY_BROKER_URL = REDIS_URL
+CELERY_TASK_IGNORE_RESULT = True
+CELERY_TASK_TIME_LIMIT = 300
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_WORKER_HIJACK_ROOT_LOGGER = False
+CELERY_BEAT_SCHEDULE = {
+    "import-films": {"task": "catalogue.import_films", "schedule": 12 * 60 * 60},
 }
 
 LANGUAGE_CODE = "en-us"

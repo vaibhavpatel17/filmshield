@@ -11,6 +11,7 @@ import secrets
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,6 +81,23 @@ def main() -> int:
                 check=True,
             )
             run("exec", "-T", "api", "python", "manage.py", "verify_audit_log")
+            sample = "apps/catalogue/tests/sample_wikidata.json"
+            run("exec", "-T", "api", "python", "manage.py", "import_films", "--file", sample)
+            print("PASS film import works")
+            ping = ["exec", "-T", "worker", "celery", "-A", "config", "inspect", "ping"]
+            for attempt in range(10):
+                if subprocess.run([*compose, *ping], env=env).returncode == 0:
+                    print("PASS background worker answers")
+                    break
+                time.sleep(3)
+            else:
+                print("FAIL background worker does not answer")
+                return 1
+            running = run("ps", "--status", "running", "--services", capture_output=True, text=True)
+            if "beat" not in running.stdout.split():
+                print("FAIL scheduler is not running")
+                return 1
+            print("PASS scheduler is running")
             psql_must_fail("DELETE FROM audit_auditlog")
             psql_must_fail("ALTER TABLE audit_auditlog DISABLE TRIGGER USER")
             keys = run("exec", "-T", "redis", "redis-cli", "dbsize", capture_output=True, text=True)

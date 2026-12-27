@@ -11,6 +11,7 @@ pytestmark = pytest.mark.django_db
 PUBLIC = None
 EVERYONE = {Role.SUPER_ADMIN, Role.INVESTIGATOR, Role.VIEWER}
 ADMIN = {Role.SUPER_ADMIN}
+STAFF = {Role.SUPER_ADMIN, Role.INVESTIGATOR}
 
 MATRIX = {
     ("get", "api/v1/health/live"): PUBLIC,
@@ -27,6 +28,10 @@ MATRIX = {
     ("patch", "api/v1/users/<uuid:user_id>"): ADMIN,
     ("post", "api/v1/users/<uuid:user_id>/mfa/reset"): ADMIN,
     ("get", "api/v1/audit-logs"): ADMIN,
+    ("get", "api/v1/films"): EVERYONE,
+    ("post", "api/v1/films"): STAFF,
+    ("get", "api/v1/films/<int:film_id>"): EVERYONE,
+    ("patch", "api/v1/films/<int:film_id>"): STAFF,
 }
 
 
@@ -46,7 +51,8 @@ def test_matrix_covers_every_endpoint():
         if cls is None:  # the two plain health functions
             found.add(("get", path))
             continue
-        found |= {(m, path) for m in ("get", "post", "put", "patch", "delete") if hasattr(cls, m)}
+        methods = ("get", "post", "put", "patch", "delete")
+        found |= {(m, path) for m in methods if hasattr(cls, m) and m in cls.http_method_names}
     assert found == set(MATRIX)
 
 
@@ -54,7 +60,7 @@ PROTECTED = [(m, p, roles) for (m, p), roles in MATRIX.items() if roles is not P
 
 
 def call(client, method, path, target):
-    url = "/" + path.replace("<uuid:user_id>", str(target.pk))
+    url = "/" + path.replace("<uuid:user_id>", str(target.pk)).replace("<int:film_id>", "1")
     return client.get(url) if method == "get" else post(client, url, method=method)
 
 

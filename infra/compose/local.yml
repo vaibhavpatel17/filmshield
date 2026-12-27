@@ -14,6 +14,7 @@ x-backend: &backend
     POSTGRES_USER: filmshield_app
     POSTGRES_PASSWORD: ${APP_DB_PASSWORD:?set it in .env}
     REDIS_URL: redis://redis:6379/0
+    WIKIDATA_CONTACT: ${WIKIDATA_CONTACT:-no contact configured}
 
 services:
   db:
@@ -61,6 +62,22 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
+
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "--loglevel", "INFO", "--concurrency", "2"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  beat:
+    <<: *backend
+    command: ["celery", "-A", "config", "beat", "--loglevel", "INFO", "--schedule", "/tmp/celerybeat-schedule"]
+    depends_on:
+      worker:
+        condition: service_started
 
   nginx:
     image: nginx:stable
